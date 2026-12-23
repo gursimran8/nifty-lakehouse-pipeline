@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: scan_a
+    description: "Dummy Scan A: close above SMA 50 and at the 20-day high."
+    columns:
+      - name: symbol
+        tests:
+          - not_null
+      - name: trade_date
+        tests:
+          - not_null
