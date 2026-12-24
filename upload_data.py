@@ -4,9 +4,9 @@ A local file is deleted only after Databricks confirms a copy of the same size.
 Files that fail stay on the laptop and are picked up by the next run.
 
 Usage:
-    python upload_data.py                   # upload data/kite, then delete local files
-    python upload_data.py --keep            # upload, but keep the local files
-    python upload_data.py --source yahoo    # upload data/yahoo
+    python upload_data.py                          # upload data/kite, then delete local files
+    python upload_data.py --source kite_minute     # upload the 1-minute candles
+    python upload_data.py --keep                   # upload, but keep the local files
 """
 
 import argparse
@@ -55,7 +55,7 @@ def move_to_databricks(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--source", choices=["kite", "yahoo"], default="kite")
+    parser.add_argument("--source", choices=["kite", "kite_minute", "yahoo"], default="kite")
     parser.add_argument("--keep", action="store_true", help="do not delete the local files")
     args = parser.parse_args()
 

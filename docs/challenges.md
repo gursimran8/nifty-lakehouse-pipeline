@@ -9,3 +9,6 @@
 | Databricks push failed: no Git credentials | GitHub not linked to Databricks | Linked GitHub account and installed the Databricks GitHub app on the repo |
 | dbt: invalid access token | Token was not saved correctly during `dbt init` | Fixed the token in `profiles.yml` (kept outside the repo) |
 | dbt config warnings after deleting `example` | Old `example` config left in `dbt_project.yml` | Removed the unused config |
+| RSI could divide by zero | A share with no fall in 14 days has an average loss of 0. Seen only after scaling from 10 to 497 shares (6 rows, 5 shares) | Set RSI to 100 when the average loss is 0 |
+| Silver layer skipped bronze | `02_silver` read the raw files directly | Silver now reads the `bronze_prices` table |
+| Scan A matched too rarely (15 rows) | The 20-day high included the current day | Compared with the previous 20 days instead (292 rows on the same data) |

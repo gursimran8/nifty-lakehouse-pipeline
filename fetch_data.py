@@ -1,4 +1,4 @@
-"""Download daily candles for the latest Nifty 500 shares and save them as Parquet.
+"""Download candles for the latest Nifty 500 shares and save them as Parquet.
 
 Kite (Zerodha) is the main source and needs `kite auth login` once a day.
 Yahoo is the backup and needs no login. Each source has its own folder,
@@ -8,7 +8,8 @@ Usage:
     python fetch_data.py --limit 5         # quick test with 5 shares from Kite
     python fetch_data.py                   # all Nifty 500 shares, last 2 years
     python fetch_data.py --years 10        # longer history
-    python fetch_data.py --source yahoo    # backup source
+    python fetch_data.py --minute          # 1-minute candles, last 90 days (Kite only)
+    python fetch_data.py --source yahoo    # backup source, daily candles only
 """
 
 import argparse
@@ -34,8 +35,8 @@ SYMBOL_LIST_FILE = DATA_DIR / "lists" / "nifty500.csv"
 IST = timezone(timedelta(hours=5, minutes=30))
 CANDLE_READY_HOUR = 16
 
-# Kite allows 3 candle requests per second and 2000 days of daily candles per request
-KITE_MAX_DAYS = 2000
+# Kite allows 3 candle requests per second, and a maximum period per request for each candle size
+KITE_MAX_DAYS = {"day": 2000, "minute": 60}
 PAUSE_SECONDS = {"kite": 0.35, "yahoo": 0.5}
 
 MAX_ATTEMPTS = 3
@@ -113,16 +114,16 @@ def load_kite_tokens() -> dict[str, int]:
     }
 
 
-def download_from_kite(token: int, start: date, end: date) -> pd.DataFrame:
-    """Download daily candles from Kite, in parts if the period is longer than one request allows."""
+def download_from_kite(token: int, start: date, end: date, interval: str) -> pd.DataFrame:
+    """Download candles from Kite, in parts if the period is longer than one request allows."""
     candles = []
     part_start = start
     while part_start <= end:
-        part_end = min(part_start + timedelta(days=KITE_MAX_DAYS - 1), end)
+        part_end = min(part_start + timedelta(days=KITE_MAX_DAYS[interval] - 1), end)
         response = run_kite(
             "historical", "candles",
             "--instrument-token", str(token),
-            "--interval", "day",
+            "--interval", interval,
             "--from", f"{part_start} 00:00:00",
             "--to", f"{part_end} 23:59:59",
         )  # fmt: skip
@@ -134,8 +135,8 @@ def download_from_kite(token: int, start: date, end: date) -> pd.DataFrame:
     df = pd.DataFrame(
         [candle[:6] for candle in candles], columns=["Date", *PRICE_COLUMNS, "Volume"]
     )
-    # Keep only the date part, for example 2026-12-23 from 2026-12-23T00:00:00+0530
-    df["Date"] = df["Date"].str[:10]
+    # Keep Indian time without the +0530 part. Daily candles need only the date
+    df["Date"] = df["Date"].str[:10] if interval == "day" else df["Date"].str[:19]
     return df
 
 
@@ -176,12 +177,14 @@ def clean_candles(df: pd.DataFrame, source: str, end: date) -> pd.DataFrame:
     df["Volume"] = df["Volume"].fillna(0).astype("int64")
     df["source"] = source
 
-    # Leave out today's candle while the market is still open
-    df = df[df["Date"] <= pd.Timestamp(end)]
+    # Leave out today's candles while the market is still open
+    df = df[df["Date"] < pd.Timestamp(end) + pd.Timedelta(days=1)]
     return df.drop_duplicates(subset="Date").sort_values("Date").reset_index(drop=True)
 
 
-def fetch_symbol(symbol: str, source: str, tokens: dict[str, int], start: date, end: date):
+def fetch_symbol(
+    symbol: str, source: str, tokens: dict[str, int], start: date, end: date, interval: str
+) -> pd.DataFrame | None:
     """Return clean candles for one share, retrying on errors, or None if it failed."""
     # Some shares trade under a -BE name for a while (trade-to-trade segment)
     token = tokens.get(symbol) or tokens.get(f"{symbol}-BE")
@@ -192,7 +195,7 @@ def fetch_symbol(symbol: str, source: str, tokens: dict[str, int], start: date, 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             if source == "kite":
-                raw = download_from_kite(token, start, end)
+                raw = download_from_kite(token, start, end, interval)
             else:
                 raw = download_from_yahoo(symbol, start, end)
             if raw.empty:
@@ -215,29 +218,36 @@ def last_complete_day(now: datetime) -> date:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", choices=["kite", "yahoo"], default="kite")
-    parser.add_argument("--years", type=int, default=2, help="years of history (default: 2)")
+    parser.add_argument("--years", type=int, default=2, help="years of daily candles (default: 2)")
+    parser.add_argument("--minute", action="store_true", help="fetch 1-minute candles")
+    parser.add_argument("--days", type=int, default=90, help="days of 1-minute candles")
     parser.add_argument("--limit", type=int, help="only fetch the first N shares, for testing")
     args = parser.parse_args()
 
+    if args.minute and args.source != "kite":
+        raise SystemExit("1-minute candles are only available from Kite.")
     if args.source == "kite" and shutil.which("kite") is None:
         raise SystemExit("Kite CLI is not installed, or the terminal needs a restart.")
 
     end = last_complete_day(datetime.now(IST))
-    start = end - timedelta(days=365 * args.years)
-    output_dir = DATA_DIR / args.source
+    interval = "minute" if args.minute else "day"
+    start = end - timedelta(days=args.days if args.minute else 365 * args.years)
+    # 1-minute files go to data/kite_minute, so they never mix with the daily files
+    output_dir = DATA_DIR / (f"{args.source}_minute" if args.minute else args.source)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     symbols = load_symbols()
     if args.limit is not None:
         symbols = symbols[: args.limit]
-    print(f"Fetching {len(symbols)} shares from {args.source}, {start} to {end}")
+    print(f"Fetching {interval} candles from {args.source} for {len(symbols)} shares")
+    print(f"Period: {start} to {end}")
 
     failed = []
     try:
         tokens = load_kite_tokens() if args.source == "kite" else {}
         for number, symbol in enumerate(symbols, start=1):
             print(f"[{number}/{len(symbols)}] {symbol}")
-            df = fetch_symbol(symbol, args.source, tokens, start, end)
+            df = fetch_symbol(symbol, args.source, tokens, start, end, interval)
             if df is None or df.empty:
                 failed.append(symbol)
                 continue
