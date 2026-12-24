@@ -2,7 +2,27 @@ version: 2
 
 models:
   - name: scan_a
-    description: "Dummy Scan A: close above SMA 50 and at the 20-day high."
+    description: "Dummy Scan A: close above SMA 50 and above the previous 20-day high."
+    columns:
+      - name: symbol
+        tests:
+          - not_null
+      - name: trade_date
+        tests:
+          - not_null
+
+  - name: scan_b
+    description: "Dummy Scan B: close above SMA 20 with volume at least 1.5x the 20-day average."
+    columns:
+      - name: symbol
+        tests:
+          - not_null
+      - name: trade_date
+        tests:
+          - not_null
+
+  - name: scan_summary
+    description: "Shares and dates where Scan A, Scan B or both matched."
     columns:
       - name: symbol
         tests:
