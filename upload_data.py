@@ -1,0 +1,94 @@
+"""Upload local Parquet files to the Databricks volume, deleting each local copy as it arrives.
+
+A local file is deleted only after Databricks confirms a copy of the same size.
+Files that fail stay on the laptop and are picked up by the next run.
+
+Usage:
+    python upload_data.py                   # upload data/kite, then delete local files
+    python upload_data.py --keep            # upload, but keep the local files
+    python upload_data.py --source yahoo    # upload data/yahoo
+"""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import yaml
+from databricks.sdk import WorkspaceClient
+
+DATA_DIR = Path("data")
+SCHEMA = "nifty"
+VOLUME = "raw_data"
+PARALLEL_UPLOADS = 8
+
+# The login details dbt already uses. This file is outside the repo, so no secret goes to GitHub
+DBT_PROFILES = Path.home() / ".dbt" / "profiles.yml"
+DBT_PROFILE_NAME = "nifty_dbt"
+
+
+def load_dbt_connection() -> dict:
+    """Return the Databricks host, token and catalog from the dbt profile."""
+    if not DBT_PROFILES.exists():
+        raise SystemExit(f"dbt profile not found: {DBT_PROFILES}")
+    profile = yaml.safe_load(DBT_PROFILES.read_text(encoding="utf-8"))[DBT_PROFILE_NAME]
+    return profile["outputs"][profile["target"]]
+
+
+def move_to_databricks(
+    client: WorkspaceClient, path: Path, remote_dir: str, keep: bool
+) -> str | None:
+    """Upload one file, check it, then delete it here. Return an error message, or None if fine."""
+    remote_path = f"{remote_dir}/{path.name}"
+    local_size = path.stat().st_size
+    try:
+        with path.open("rb") as file:
+            client.files.upload(remote_path, file, overwrite=True)
+        remote_size = client.files.get_metadata(remote_path).content_length
+        if remote_size != local_size:
+            return f"size differs: {local_size} here, {remote_size} in Databricks"
+        if not keep:
+            path.unlink()
+    except Exception as exc:
+        return str(exc)[:200]
+    return None
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--source", choices=["kite", "yahoo"], default="kite")
+    parser.add_argument("--keep", action="store_true", help="do not delete the local files")
+    args = parser.parse_args()
+
+    # Only Parquet files of this source. The saved share list in data/lists is never touched
+    files = sorted((DATA_DIR / args.source).glob("*.parquet"))
+    if not files:
+        print("Nothing to upload.")
+        return
+
+    connection = load_dbt_connection()
+    client = WorkspaceClient(
+        host=f"https://{connection['host']}", token=connection["token"], auth_type="pat"
+    )
+    remote_dir = f"/Volumes/{connection['catalog']}/{SCHEMA}/{VOLUME}/{args.source}"
+    client.files.create_directory(remote_dir)
+    print(f"Uploading {len(files)} files to {remote_dir}")
+
+    with ThreadPoolExecutor(max_workers=PARALLEL_UPLOADS) as pool:
+        errors = list(
+            pool.map(lambda path: move_to_databricks(client, path, remote_dir, args.keep), files)
+        )
+
+    failed = 0
+    for path, error in zip(files, errors):
+        if error:
+            failed += 1
+            print(f"  [FAILED] {path.name}: {error}")
+
+    uploaded = len(files) - failed
+    print(f"\nDone. Uploaded: {uploaded}/{len(files)}, deleted here: {0 if args.keep else uploaded}")
+    if failed:
+        raise SystemExit("Some files failed and are still on the laptop. Run this again.")
+
+
+if __name__ == "__main__":
+    main()
