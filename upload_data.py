@@ -2,11 +2,13 @@
 
 A local file is deleted only after Databricks confirms a copy of the same size.
 Files that fail stay on the laptop and are picked up by the next run.
+After a complete upload of daily candles, the Databricks job is started.
 
 Usage:
-    python upload_data.py                          # upload data/kite, then delete local files
+    python upload_data.py                          # upload data/kite, then start the job
     python upload_data.py --source kite_minute     # upload the 1-minute candles
     python upload_data.py --keep                   # upload, but keep the local files
+    python upload_data.py --no-job                 # upload, but do not start the job
 """
 
 import argparse
@@ -20,6 +22,11 @@ DATA_DIR = Path("data")
 SCHEMA = "nifty"
 VOLUME = "raw_data"
 PARALLEL_UPLOADS = 8
+
+# The job nifty_daily_pipeline. A file arrival trigger cannot start it, because
+# replacing a file with the same name does not count as a new file
+JOB_ID = 683421879430660
+JOB_SOURCE = "kite"  # the job reads only the daily Kite candles
 
 # The login details dbt already uses. This file is outside the repo, so no secret goes to GitHub
 DBT_PROFILES = Path.home() / ".dbt" / "profiles.yml"
@@ -53,10 +60,23 @@ def move_to_databricks(
     return None
 
 
+def start_job(client: WorkspaceClient) -> None:
+    """Start the Databricks job that builds the bronze, silver and gold tables."""
+    try:
+        run = client.jobs.run_now(job_id=JOB_ID)
+    except Exception as exc:
+        raise SystemExit(
+            f"Files are uploaded, but the job did not start: {str(exc)[:200]}\n"
+            "Start it in Databricks with Run now."
+        ) from exc
+    print(f"Job started. Run ID: {run.run_id}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", choices=["kite", "kite_minute", "yahoo"], default="kite")
     parser.add_argument("--keep", action="store_true", help="do not delete the local files")
+    parser.add_argument("--no-job", action="store_true", help="do not start the Databricks job")
     args = parser.parse_args()
 
     # Only Parquet files of this source. The saved share list in data/lists is never touched
@@ -88,6 +108,10 @@ def main() -> None:
     print(f"\nDone. Uploaded: {uploaded}/{len(files)}, deleted here: {0 if args.keep else uploaded}")
     if failed:
         raise SystemExit("Some files failed and are still on the laptop. Run this again.")
+
+    # Reached only when every file arrived, so the job never runs on half the data
+    if args.source == JOB_SOURCE and not args.no_job:
+        start_job(client)
 
 
 if __name__ == "__main__":
