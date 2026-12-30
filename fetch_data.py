@@ -9,7 +9,7 @@ Usage:
     python fetch_data.py                   # all Nifty 500 shares, last 2 years
     python fetch_data.py --years 10        # longer history
     python fetch_data.py --minute          # 1-minute candles, last 90 days (Kite only)
-    python fetch_data.py --source yahoo    # backup source, daily candles only
+    python fetch_data.py --source yahoo --days 30    # backup source, daily candles only
 """
 
 import argparse
@@ -41,6 +41,9 @@ PAUSE_SECONDS = {"kite": 0.35, "yahoo": 0.5}
 
 # Yahoo sometimes leaves a recent daily candle empty. Hourly candles of this many days can fill it
 YAHOO_FILL_DAYS = 7
+
+# The backup is only useful if nearly every share has the latest day
+YAHOO_MIN_UP_TO_DATE = 0.9
 
 MAX_ATTEMPTS = 3
 RETRY_WAIT_SECONDS = 5
@@ -263,7 +266,9 @@ def main() -> None:
     parser.add_argument("--source", choices=["kite", "yahoo"], default="kite")
     parser.add_argument("--years", type=int, default=2, help="years of daily candles (default: 2)")
     parser.add_argument("--minute", action="store_true", help="fetch 1-minute candles")
-    parser.add_argument("--days", type=int, default=90, help="days of 1-minute candles")
+    parser.add_argument(
+        "--days", type=int, help="days of candles, used instead of --years (1-minute default: 90)"
+    )
     parser.add_argument("--limit", type=int, help="only fetch the first N shares, for testing")
     args = parser.parse_args()
 
@@ -274,7 +279,8 @@ def main() -> None:
 
     end = last_complete_day(datetime.now(IST))
     interval = "minute" if args.minute else "day"
-    start = end - timedelta(days=args.days if args.minute else 365 * args.years)
+    days = args.days or (90 if args.minute else 365 * args.years)
+    start = end - timedelta(days=days)
     # 1-minute files go to data/kite_minute, so they never mix with the daily files
     output_dir = DATA_DIR / (f"{args.source}_minute" if args.minute else args.source)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -286,6 +292,7 @@ def main() -> None:
     print(f"Period: {start} to {end}")
 
     failed = []
+    up_to_date = 0
     try:
         tokens = load_kite_tokens() if args.source == "kite" else {}
         for number, symbol in enumerate(symbols, start=1):
@@ -295,7 +302,9 @@ def main() -> None:
                 failed.append(symbol)
                 continue
             df.to_parquet(output_dir / f"{symbol}.parquet", index=False)
-            print(f"  Saved {len(df)} rows, last date {df['Date'].max().date()}")
+            last_date = df["Date"].max().date()
+            up_to_date += last_date == end
+            print(f"  Saved {len(df)} rows, last date {last_date}")
     except KiteLoginNeeded:
         raise SystemExit("Kite login is missing or expired. Run: kite auth login") from None
 
@@ -303,6 +312,11 @@ def main() -> None:
     print(f"\nDone. Saved: {len(symbols) - len(failed)}/{len(symbols)} in {output_dir}")
     if failed:
         print(f"Failed: {', '.join(failed)}")
+    print(f"Shares with a candle for {end}: {up_to_date}")
+
+    # Stop the backup loudly instead of uploading old data with a green tick
+    if args.source == "yahoo" and up_to_date < YAHOO_MIN_UP_TO_DATE * len(symbols):
+        raise SystemExit(f"Too few candles for {end}. Market holiday, or Yahoo is late.")
 
 
 if __name__ == "__main__":

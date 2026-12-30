@@ -3,6 +3,7 @@
 A local file is deleted only after Databricks confirms a copy of the same size.
 Files that fail stay on the laptop and are picked up by the next run.
 After a complete upload of daily candles, the Databricks job is started.
+On the laptop the login comes from the dbt profile, and on GitHub from its secrets.
 
 Usage:
     python upload_data.py                          # upload data/kite, then start the job
@@ -12,6 +13,7 @@ Usage:
 """
 
 import argparse
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -26,7 +28,7 @@ PARALLEL_UPLOADS = 8
 # The job nifty_daily_pipeline. A file arrival trigger cannot start it, because
 # replacing a file with the same name does not count as a new file
 JOB_ID = 683421879430660
-JOB_SOURCE = "kite"  # the job reads only the daily Kite candles
+JOB_SOURCES = ["kite", "yahoo"]  # the job reads only daily candles
 
 # The login details dbt already uses. This file is outside the repo, so no secret goes to GitHub
 DBT_PROFILES = Path.home() / ".dbt" / "profiles.yml"
@@ -39,6 +41,20 @@ def load_dbt_connection() -> dict:
         raise SystemExit(f"dbt profile not found: {DBT_PROFILES}")
     profile = yaml.safe_load(DBT_PROFILES.read_text(encoding="utf-8"))[DBT_PROFILE_NAME]
     return profile["outputs"][profile["target"]]
+
+
+def connect() -> tuple[WorkspaceClient, str]:
+    """Return a Databricks client and the volume path."""
+    if os.environ.get("DATABRICKS_TOKEN"):
+        host = os.environ["DATABRICKS_HOST"]
+        token = os.environ["DATABRICKS_TOKEN"]
+        catalog = os.environ.get("DATABRICKS_CATALOG", "workspace")
+    else:
+        connection = load_dbt_connection()
+        host, token, catalog = connection["host"], connection["token"], connection["catalog"]
+    host = "https://" + host.strip().removeprefix("https://").rstrip("/")
+    client = WorkspaceClient(host=host, token=token.strip(), auth_type="pat")
+    return client, f"/Volumes/{catalog}/{SCHEMA}/{VOLUME}"
 
 
 def move_to_databricks(
@@ -85,11 +101,8 @@ def main() -> None:
         print("Nothing to upload.")
         return
 
-    connection = load_dbt_connection()
-    client = WorkspaceClient(
-        host=f"https://{connection['host']}", token=connection["token"], auth_type="pat"
-    )
-    remote_dir = f"/Volumes/{connection['catalog']}/{SCHEMA}/{VOLUME}/{args.source}"
+    client, volume_path = connect()
+    remote_dir = f"{volume_path}/{args.source}"
     client.files.create_directory(remote_dir)
     print(f"Uploading {len(files)} files to {remote_dir}")
 
@@ -110,7 +123,7 @@ def main() -> None:
         raise SystemExit("Some files failed and are still on the laptop. Run this again.")
 
     # Reached only when every file arrived, so the job never runs on half the data
-    if args.source == JOB_SOURCE and not args.no_job:
+    if args.source in JOB_SOURCES and not args.no_job:
         start_job(client)
 
 

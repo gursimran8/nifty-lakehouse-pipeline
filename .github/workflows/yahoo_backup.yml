@@ -1,17 +1,26 @@
 name: Yahoo backup
 
-# For now it runs only when this branch is pushed. The evening schedule comes later
 on:
+  # Monday to Friday at 7:47 PM Indian time (14:17 UTC), after the 4:30 PM Kite run
+  schedule:
+    - cron: "17 14 * * 1-5"
+  # The "Run workflow" button on GitHub
+  workflow_dispatch:
+  # Only for testing on this branch. Remove before merging
   push:
     branches: [yahoo-backup]
 
 permissions:
   contents: read
 
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - name: Get the code
         uses: actions/checkout@v7
@@ -22,7 +31,16 @@ jobs:
           python-version: "3.12"
 
       - name: Install packages
-        run: pip install pandas pyarrow yfinance
+        run: pip install pandas pyarrow yfinance databricks-sdk pyyaml
 
-      - name: Fetch 5 shares from Yahoo as a test
-        run: python fetch_data.py --source yahoo --years 1 --limit 5
+      - name: Check if today's Kite data arrived
+        id: kite
+        run: python check_kite.py
+
+      - name: Fetch daily candles from Yahoo
+        if: steps.kite.outputs.needed == 'true'
+        run: python fetch_data.py --source yahoo --days 30
+
+      - name: Upload them and start the Databricks job
+        if: steps.kite.outputs.needed == 'true'
+        run: python upload_data.py --source yahoo
