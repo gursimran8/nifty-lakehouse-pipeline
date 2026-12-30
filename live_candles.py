@@ -53,6 +53,7 @@ class CandleBuilder:
         self.started_at: datetime | None = None
         self.now: datetime | None = None
         self.open_candles: dict[tuple[int, int, datetime], Candle] = {}
+        self.newest: dict[tuple[int, int], Candle] = {}  # The last candle that opened, per share
         self.last_volume: dict[int, tuple[datetime, int]] = {}
 
     def add_tick(self, tick: dict) -> list[Candle]:
@@ -92,9 +93,9 @@ class CandleBuilder:
         token, price = tick["instrument_token"], tick["last_price"]
         candle = self.open_candles.get((token, minutes, start))
         if candle is None:
-            self.open_candles[token, minutes, start] = Candle(
-                token, minutes, start, price, price, price, price, volume
-            )
+            candle = Candle(token, minutes, start, price, price, price, price, volume)
+            self.open_candles[token, minutes, start] = candle
+            self.newest[token, minutes] = candle
             return
         candle.high = max(candle.high, price)
         candle.low = min(candle.low, price)

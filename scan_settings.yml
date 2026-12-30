@@ -1,0 +1,12 @@
+# Dummy scan settings. These are for learning and demo only, not a real strategy.
+# To try your own values, copy this file to scan_settings.local.yml. Git ignores that file.
+
+# Scan A: close above its moving average, and at or above the highest high of the previous candles
+scan_a:
+  average_candles: 50
+  breakout_candles: 20
+
+# Scan B: close above its moving average, with volume well above the average volume
+scan_b:
+  average_candles: 20
+  volume_times: 1.5
