@@ -39,6 +39,9 @@ CANDLE_READY_HOUR = 16
 KITE_MAX_DAYS = {"day": 2000, "minute": 60}
 PAUSE_SECONDS = {"kite": 0.35, "yahoo": 0.5}
 
+# Yahoo sometimes leaves a recent daily candle empty. Hourly candles of this many days can fill it
+YAHOO_FILL_DAYS = 7
+
 MAX_ATTEMPTS = 3
 RETRY_WAIT_SECONDS = 5
 
@@ -143,27 +146,67 @@ def download_from_kite(token: int, start: date, end: date, interval: str) -> pd.
 # ---------- Yahoo (backup source) ----------
 
 
-def download_from_yahoo(symbol: str, start: date, end: date) -> pd.DataFrame:
-    """Download daily candles from Yahoo, without its dividend adjustment."""
+def request_yahoo(symbol: str, start: date, end: date, interval: str) -> pd.DataFrame:
+    """Download candles of one size from Yahoo, without its dividend adjustment."""
     import yfinance as yf
 
     df = yf.download(
         f"{symbol}.NS",
         start=start.isoformat(),
         end=(end + timedelta(days=1)).isoformat(),  # Yahoo leaves out the end date
-        interval="1d",
+        interval=interval,
         auto_adjust=False,
         progress=False,
     )
-    if df is None:
-        return pd.DataFrame()
+    time.sleep(PAUSE_SECONDS["yahoo"])
+    if df is None or df.empty:
+        return pd.DataFrame(columns=["Date", *PRICE_COLUMNS, "Volume"])
 
     # Flatten MultiIndex columns if yfinance returns (Price, Ticker) pairs
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
     df.columns.name = None
-    time.sleep(PAUSE_SECONDS["yahoo"])
-    return df.reset_index()
+    # Yahoo calls the time column "Date" for daily candles and "Datetime" for hourly ones
+    df = df.rename_axis("Date").reset_index()
+    return df[["Date", *PRICE_COLUMNS, "Volume"]]
+
+
+def build_daily_from_hourly(hourly: pd.DataFrame) -> pd.DataFrame:
+    """Turn hourly candles into daily ones: first open, highest high, lowest low, last close."""
+    hourly = hourly.dropna(subset=PRICE_COLUMNS).sort_values("Date")
+    times = pd.to_datetime(hourly["Date"])
+    if times.dt.tz is not None:
+        times = times.dt.tz_convert(IST).dt.tz_localize(None)
+    return (
+        hourly.assign(Date=times.dt.normalize())
+        .groupby("Date", as_index=False)
+        .agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
+    )
+
+
+def fill_missing_days(daily: pd.DataFrame, hourly: pd.DataFrame) -> pd.DataFrame:
+    """Add a daily candle built from hourly ones, only for days Yahoo left empty."""
+    daily = daily.dropna(subset=PRICE_COLUMNS)
+    built = build_daily_from_hourly(hourly)
+    built = built[~built["Date"].isin(daily["Date"])]
+    return pd.concat([daily, built], ignore_index=True) if len(built) else daily
+
+
+def download_from_yahoo(symbol: str, start: date, end: date) -> pd.DataFrame:
+    """Download daily candles from Yahoo and fill recent days that it left empty."""
+    daily = request_yahoo(symbol, start, end, "1d")
+    if daily.empty:
+        return daily
+
+    # The last close of the day can differ a little from the official close.
+    # That is fine for a backup, because the next Kite run replaces it
+    recent = daily[daily["Date"] >= pd.Timestamp(end - timedelta(days=YAHOO_FILL_DAYS))]
+    has_empty_day = recent[PRICE_COLUMNS].isna().any(axis=None)
+    if has_empty_day or daily["Date"].max() < pd.Timestamp(end):
+        hourly = request_yahoo(symbol, end - timedelta(days=YAHOO_FILL_DAYS), end, "1h")
+        if not hourly.empty:
+            daily = fill_missing_days(daily, hourly)
+    return daily
 
 
 # ---------- Clean and save ----------
