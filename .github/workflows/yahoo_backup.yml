@@ -1,0 +1,28 @@
+name: Yahoo backup
+
+# For now it runs only when this branch is pushed. The evening schedule comes later
+on:
+  push:
+    branches: [yahoo-backup]
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install pandas pyarrow yfinance
+
+      - name: Fetch 5 shares from Yahoo as a test
+        run: python fetch_data.py --source yahoo --years 1 --limit 5
