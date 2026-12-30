@@ -1,0 +1,43 @@
+name: Yahoo backup
+
+on:
+  # Monday to Friday at 7:47 PM Indian time (14:17 UTC), after the 4:30 PM Kite run
+  schedule:
+    - cron: "17 14 * * 1-5"
+  # The "Run workflow" button on GitHub
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install pandas pyarrow yfinance databricks-sdk pyyaml
+
+      - name: Check if today's Kite data arrived
+        id: kite
+        run: python check_kite.py
+
+      - name: Fetch daily candles from Yahoo
+        if: steps.kite.outputs.needed == 'true'
+        run: python fetch_data.py --source yahoo --days 30 --saved-list
+
+      - name: Upload them and start the Databricks job
+        if: steps.kite.outputs.needed == 'true'
+        run: python upload_data.py --source yahoo

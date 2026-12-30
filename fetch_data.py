@@ -9,7 +9,7 @@ Usage:
     python fetch_data.py                   # all Nifty 500 shares, last 2 years
     python fetch_data.py --years 10        # longer history
     python fetch_data.py --minute          # 1-minute candles, last 90 days (Kite only)
-    python fetch_data.py --source yahoo    # backup source, daily candles only
+    python fetch_data.py --source yahoo --days 30    # backup source, daily candles only
 """
 
 import argparse
@@ -39,6 +39,12 @@ CANDLE_READY_HOUR = 16
 KITE_MAX_DAYS = {"day": 2000, "minute": 60}
 PAUSE_SECONDS = {"kite": 0.35, "yahoo": 0.5}
 
+# Yahoo sometimes leaves a recent daily candle empty. Hourly candles of this many days can fill it
+YAHOO_FILL_DAYS = 7
+
+# The backup is only useful if nearly every share has the latest day
+YAHOO_MIN_UP_TO_DATE = 0.9
+
 MAX_ATTEMPTS = 3
 RETRY_WAIT_SECONDS = 5
 
@@ -59,8 +65,11 @@ def clean_symbols(listing: pd.DataFrame) -> list[str]:
     return symbols.drop_duplicates().tolist()
 
 
-def load_symbols() -> list[str]:
-    """Return the latest Nifty 500 symbols, or the last saved list if the download fails."""
+def load_symbols(use_saved_list: bool = False) -> list[str]:
+    """Return the latest Nifty 500 symbols, or the last saved list if asked or if NSE fails."""
+    if use_saved_list:
+        return load_saved_symbols()
+
     try:
         listing = pd.read_csv(NIFTY500_URL, storage_options={"User-Agent": "Mozilla/5.0"})
         symbols = clean_symbols(listing)
@@ -73,9 +82,13 @@ def load_symbols() -> list[str]:
         return symbols
     except Exception as exc:
         print(f"[WARNING] Could not use the latest list: {exc}")
+    return load_saved_symbols()
 
+
+def load_saved_symbols() -> list[str]:
+    """Return the symbols from the last saved list."""
     if not SYMBOL_LIST_FILE.exists():
-        raise SystemExit("No saved share list to fall back on. Stopping.")
+        raise SystemExit("No saved share list found. Stopping.")
 
     symbols = clean_symbols(pd.read_csv(SYMBOL_LIST_FILE))
     print(f"Using the last saved list with {len(symbols)} symbols")
@@ -143,27 +156,67 @@ def download_from_kite(token: int, start: date, end: date, interval: str) -> pd.
 # ---------- Yahoo (backup source) ----------
 
 
-def download_from_yahoo(symbol: str, start: date, end: date) -> pd.DataFrame:
-    """Download daily candles from Yahoo, without its dividend adjustment."""
+def request_yahoo(symbol: str, start: date, end: date, interval: str) -> pd.DataFrame:
+    """Download candles of one size from Yahoo, without its dividend adjustment."""
     import yfinance as yf
 
     df = yf.download(
         f"{symbol}.NS",
         start=start.isoformat(),
         end=(end + timedelta(days=1)).isoformat(),  # Yahoo leaves out the end date
-        interval="1d",
+        interval=interval,
         auto_adjust=False,
         progress=False,
     )
-    if df is None:
-        return pd.DataFrame()
+    time.sleep(PAUSE_SECONDS["yahoo"])
+    if df is None or df.empty:
+        return pd.DataFrame(columns=["Date", *PRICE_COLUMNS, "Volume"])
 
     # Flatten MultiIndex columns if yfinance returns (Price, Ticker) pairs
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
     df.columns.name = None
-    time.sleep(PAUSE_SECONDS["yahoo"])
-    return df.reset_index()
+    # Yahoo calls the time column "Date" for daily candles and "Datetime" for hourly ones
+    df = df.rename_axis("Date").reset_index()
+    return df[["Date", *PRICE_COLUMNS, "Volume"]]
+
+
+def build_daily_from_hourly(hourly: pd.DataFrame) -> pd.DataFrame:
+    """Turn hourly candles into daily ones: first open, highest high, lowest low, last close."""
+    hourly = hourly.dropna(subset=PRICE_COLUMNS).sort_values("Date")
+    times = pd.to_datetime(hourly["Date"])
+    if times.dt.tz is not None:
+        times = times.dt.tz_convert(IST).dt.tz_localize(None)
+    return (
+        hourly.assign(Date=times.dt.normalize())
+        .groupby("Date", as_index=False)
+        .agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
+    )
+
+
+def fill_missing_days(daily: pd.DataFrame, hourly: pd.DataFrame) -> pd.DataFrame:
+    """Add a daily candle built from hourly ones, only for days Yahoo left empty."""
+    daily = daily.dropna(subset=PRICE_COLUMNS)
+    built = build_daily_from_hourly(hourly)
+    built = built[~built["Date"].isin(daily["Date"])]
+    return pd.concat([daily, built], ignore_index=True) if len(built) else daily
+
+
+def download_from_yahoo(symbol: str, start: date, end: date) -> pd.DataFrame:
+    """Download daily candles from Yahoo and fill recent days that it left empty."""
+    daily = request_yahoo(symbol, start, end, "1d")
+    if daily.empty:
+        return daily
+
+    # The last close of the day can differ a little from the official close.
+    # That is fine for a backup, because the next Kite run replaces it
+    recent = daily[daily["Date"] >= pd.Timestamp(end - timedelta(days=YAHOO_FILL_DAYS))]
+    has_empty_day = recent[PRICE_COLUMNS].isna().any(axis=None)
+    if has_empty_day or daily["Date"].max() < pd.Timestamp(end):
+        hourly = request_yahoo(symbol, end - timedelta(days=YAHOO_FILL_DAYS), end, "1h")
+        if not hourly.empty:
+            daily = fill_missing_days(daily, hourly)
+    return daily
 
 
 # ---------- Clean and save ----------
@@ -220,7 +273,12 @@ def main() -> None:
     parser.add_argument("--source", choices=["kite", "yahoo"], default="kite")
     parser.add_argument("--years", type=int, default=2, help="years of daily candles (default: 2)")
     parser.add_argument("--minute", action="store_true", help="fetch 1-minute candles")
-    parser.add_argument("--days", type=int, default=90, help="days of 1-minute candles")
+    parser.add_argument(
+        "--days", type=int, help="days of candles, used instead of --years (1-minute default: 90)"
+    )
+    parser.add_argument(
+        "--saved-list", action="store_true", help="use the saved share list, not NSE's latest"
+    )
     parser.add_argument("--limit", type=int, help="only fetch the first N shares, for testing")
     args = parser.parse_args()
 
@@ -231,18 +289,20 @@ def main() -> None:
 
     end = last_complete_day(datetime.now(IST))
     interval = "minute" if args.minute else "day"
-    start = end - timedelta(days=args.days if args.minute else 365 * args.years)
+    days = args.days or (90 if args.minute else 365 * args.years)
+    start = end - timedelta(days=days)
     # 1-minute files go to data/kite_minute, so they never mix with the daily files
     output_dir = DATA_DIR / (f"{args.source}_minute" if args.minute else args.source)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    symbols = load_symbols()
+    symbols = load_symbols(use_saved_list=args.saved_list)
     if args.limit is not None:
         symbols = symbols[: args.limit]
     print(f"Fetching {interval} candles from {args.source} for {len(symbols)} shares")
     print(f"Period: {start} to {end}")
 
     failed = []
+    up_to_date = 0
     try:
         tokens = load_kite_tokens() if args.source == "kite" else {}
         for number, symbol in enumerate(symbols, start=1):
@@ -252,7 +312,9 @@ def main() -> None:
                 failed.append(symbol)
                 continue
             df.to_parquet(output_dir / f"{symbol}.parquet", index=False)
-            print(f"  Saved {len(df)} rows, last date {df['Date'].max().date()}")
+            last_date = df["Date"].max().date()
+            up_to_date += last_date == end
+            print(f"  Saved {len(df)} rows, last date {last_date}")
     except KiteLoginNeeded:
         raise SystemExit("Kite login is missing or expired. Run: kite auth login") from None
 
@@ -260,6 +322,11 @@ def main() -> None:
     print(f"\nDone. Saved: {len(symbols) - len(failed)}/{len(symbols)} in {output_dir}")
     if failed:
         print(f"Failed: {', '.join(failed)}")
+    print(f"Shares with a candle for {end}: {up_to_date}")
+
+    # Stop the backup loudly instead of uploading old data with a green tick
+    if args.source == "yahoo" and up_to_date < YAHOO_MIN_UP_TO_DATE * len(symbols):
+        raise SystemExit(f"Too few candles for {end}. Market holiday, or Yahoo is late.")
 
 
 if __name__ == "__main__":
