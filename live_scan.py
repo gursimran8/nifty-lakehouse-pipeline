@@ -24,6 +24,9 @@ from live_candles import CANDLE_MINUTES, MARKET_CLOSE, MARKET_OPEN, Candle, cand
 SETTINGS_FILE = Path(__file__).with_name("scan_settings.yml")
 LOCAL_SETTINGS_FILE = Path(__file__).with_name("scan_settings.local.yml")
 
+# A daily candle runs from 9:15 to 15:30, which is 375 minutes
+DAY_MINUTES = 375
+
 
 @dataclass
 class Match:
@@ -136,8 +139,8 @@ class Scanner:
 # ---------- Stored candles ----------
 
 
-def candles_from_minutes(token: int, df: pd.DataFrame, now: datetime) -> list[Candle]:
-    """Turn stored 1-minute candles into closed 1-minute and 5-minute candles, oldest first."""
+def candles_from_minutes(token: int, df: pd.DataFrame) -> list[Candle]:
+    """Turn stored 1-minute candles into 1-minute and 5-minute candles, oldest first."""
     built: dict[tuple[int, datetime], Candle] = {}
     for row in df.itertuples():
         moment = pd.Timestamp(row.Date).to_pydatetime().replace(tzinfo=IST)
@@ -155,17 +158,37 @@ def candles_from_minutes(token: int, df: pd.DataFrame, now: datetime) -> list[Ca
             candle.low = min(candle.low, row.Low)
             candle.close = row.Close
             candle.volume += row.Volume
-    closed = [candle for candle in built.values() if candle.end <= now]
-    return sorted(closed, key=lambda c: (c.end, c.minutes))
+    return sorted(built.values(), key=lambda c: (c.end, c.minutes))
 
 
-def scan_stored(candles: list[Candle], settings: dict) -> list[Mark]:
-    """Run stored candles through the scanner one by one, as if they were live."""
+def candles_from_days(token: int, df: pd.DataFrame) -> list[Candle]:
+    """Turn stored daily candles into daily candles that begin at 9:15, oldest first."""
+    return [
+        Candle(
+            token,
+            DAY_MINUTES,
+            datetime.combine(pd.Timestamp(row.Date).date(), MARKET_OPEN, tzinfo=IST),
+            row.Open,
+            row.High,
+            row.Low,
+            row.Close,
+            row.Volume,
+        )
+        for row in df.sort_values("Date").itertuples()
+    ]
+
+
+def scan_stored(candles: list[Candle], settings: dict, now: datetime) -> list[Mark]:
+    """Run stored candles through the scanner one by one, as if they were live.
+
+    A candle that is still running can receive a mark, but the rules are not checked on it.
+    """
     scanner = Scanner(settings)
     marks = []
     for candle in candles:
         marks.extend(scanner.place_marks({(candle.token, candle.minutes): candle}))
-        scanner.add_closed(candle)
+        if candle.end <= now:
+            scanner.add_closed(candle)
     return marks
 
 
@@ -185,13 +208,13 @@ def main() -> None:
     except KiteLoginNeeded:
         raise SystemExit("Kite login is missing or expired. Run: kite auth login") from None
 
-    candles = candles_from_minutes(token, df, now)
+    candles = candles_from_minutes(token, df)
     if not candles:
         raise SystemExit("Kite returned no candles for this period.")
 
     # The earlier days only prepare the averages. Show the marks of the latest day
     day = candles[-1].start.date()
-    marks = [m for m in scan_stored(candles, load_settings()) if m.marked_at.date() == day]
+    marks = [m for m in scan_stored(candles, load_settings(), now) if m.marked_at.date() == day]
     print(f"\n{args.symbol}, {day:%d %b %Y}")
     for minutes in CANDLE_MINUTES:
         chosen = [m for m in marks if m.minutes == minutes]
