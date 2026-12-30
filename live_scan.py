@@ -27,6 +27,8 @@ LOCAL_SETTINGS_FILE = Path(__file__).with_name("scan_settings.local.yml")
 # A daily candle runs from 9:15 to 15:30, which is 375 minutes
 DAY_MINUTES = 375
 
+EXIT = "Exit"
+
 
 @dataclass
 class Match:
@@ -83,6 +85,13 @@ def scan_b(candles: list[Candle], average_candles: int, volume_times: float) -> 
     )
 
 
+def exit_rule(candles: list[Candle], average_candles: int) -> bool:
+    """Close below its average."""
+    if len(candles) < average_candles:
+        return False
+    return candles[-1].close < average(c.close for c in candles[-average_candles:])
+
+
 # ---------- Scanner ----------
 
 
@@ -91,25 +100,34 @@ class Scanner:
 
     def __init__(self, settings: dict) -> None:
         self.settings = settings
-        needed = max(
+        self.needed = max(
             settings["scan_a"]["average_candles"],
             settings["scan_a"]["breakout_candles"] + 1,
             settings["scan_b"]["average_candles"],
+            settings["exit_rule"]["average_candles"],
         )
-        self.history = defaultdict(lambda: deque(maxlen=needed))
+        self.history = defaultdict(lambda: deque(maxlen=self.needed))
         self.waiting: list[Match] = []
+        # Shares with an entry mark and no exit yet. Only these can get an exit mark
+        self.in_trade: set[tuple[int, int]] = set()
 
     def add_closed(self, candle: Candle) -> list[Match]:
         """Check the rules on one closed candle. Each match then waits for the next candle."""
         history = self.history[candle.token, candle.minutes]
         history.append(candle)
         candles = list(history)
+        key = (candle.token, candle.minutes)
 
         matches = []
-        if scan_a(candles, **self.settings["scan_a"]):
-            matches.append(Match("Scan A", candle))
-        if scan_b(candles, **self.settings["scan_b"]):
-            matches.append(Match("Scan B", candle))
+        if key in self.in_trade and exit_rule(candles, **self.settings["exit_rule"]):
+            # An exit and a new entry on the same candle would contradict each other
+            self.in_trade.remove(key)
+            matches.append(Match(EXIT, candle))
+        else:
+            if scan_a(candles, **self.settings["scan_a"]):
+                matches.append(Match("Scan A", candle))
+            if scan_b(candles, **self.settings["scan_b"]):
+                matches.append(Match("Scan B", candle))
         self.waiting.extend(matches)
         return matches
 
@@ -122,6 +140,8 @@ class Scanner:
             if following is None or following.start <= matched.start:
                 still_waiting.append(match)
                 continue
+            if match.rule != EXIT:
+                self.in_trade.add((matched.token, matched.minutes))
             marks.append(
                 Mark(
                     match.rule,

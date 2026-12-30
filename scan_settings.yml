@@ -10,3 +10,7 @@ scan_a:
 scan_b:
   average_candles: 20
   volume_times: 1.5
+
+# Exit: after an entry mark, the first close below its moving average
+exit_rule:
+  average_candles: 20

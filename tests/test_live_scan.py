@@ -19,6 +19,7 @@ AFTER_CLOSE = datetime(2026, 12, 31, 16, 0, tzinfo=IST)
 SETTINGS = {
     "scan_a": {"average_candles": 3, "breakout_candles": 2},
     "scan_b": {"average_candles": 3, "volume_times": 1.5},
+    "exit_rule": {"average_candles": 3},
 }
 
 
@@ -59,6 +60,17 @@ def test_scan_b_needs_high_volume():
     assert scan_stored(make_candles(closes), SETTINGS, AFTER_CLOSE) == []
     busy = make_candles(closes, [100, 100, 100, 400, 100])
     assert short(scan_stored(busy, SETTINGS, AFTER_CLOSE)) == [("Scan B", "09:18", "09:19", 103)]
+
+
+def test_exit_comes_once_after_an_entry():
+    # Entry on 9:19 after the breakout of 9:18. The close of 9:20 falls below its average
+    candles = make_candles([100, 100, 99, 105, 106, 101, 100, 99])
+    marks = short(scan_stored(candles, SETTINGS, AFTER_CLOSE))
+    assert [m for m in marks if m[0] == "Exit"] == [("Exit", "09:20", "09:21", 99)]
+
+
+def test_no_exit_without_an_entry():
+    assert scan_stored(make_candles([110, 108, 106, 104, 102]), SETTINGS, AFTER_CLOSE) == []
 
 
 def test_no_match_without_enough_candles():
