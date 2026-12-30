@@ -38,3 +38,18 @@ def test_shares_come_from_databricks_when_nse_blocks_the_list(tmp_path, monkeypa
     save_share_list(["M&M.parquet", "ABB.parquet"])
 
     assert load_symbols() == ["ABB", "M&M"]
+
+
+def test_backup_uses_only_the_shares_kite_has(tmp_path, monkeypatch):
+    list_file = tmp_path / "nifty500.csv"
+    monkeypatch.setattr(check_kite, "SYMBOL_LIST_FILE", list_file)
+    monkeypatch.setattr(fetch_data, "SYMBOL_LIST_FILE", list_file)
+    # NSE's list has BIRET, a REIT that is not in the kite folder
+    nse_list = tmp_path / "nse.csv"
+    nse_list.write_text("Symbol\nABB\nBIRET\n", encoding="utf-8")
+    monkeypatch.setattr(fetch_data, "NIFTY500_URL", nse_list.as_uri())
+    monkeypatch.setattr(fetch_data, "MIN_EXPECTED_SYMBOLS", 1)
+
+    save_share_list(["ABB.parquet"])
+
+    assert load_symbols(use_saved_list=True) == ["ABB"]

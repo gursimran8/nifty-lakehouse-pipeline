@@ -6,9 +6,6 @@ on:
     - cron: "17 14 * * 1-5"
   # The "Run workflow" button on GitHub
   workflow_dispatch:
-  # Only for testing on this branch. Remove before merging
-  push:
-    branches: [yahoo-backup]
 
 permissions:
   contents: read
@@ -39,7 +36,7 @@ jobs:
 
       - name: Fetch daily candles from Yahoo
         if: steps.kite.outputs.needed == 'true'
-        run: python fetch_data.py --source yahoo --days 30
+        run: python fetch_data.py --source yahoo --days 30 --saved-list
 
       - name: Upload them and start the Databricks job
         if: steps.kite.outputs.needed == 'true'

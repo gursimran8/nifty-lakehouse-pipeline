@@ -65,8 +65,11 @@ def clean_symbols(listing: pd.DataFrame) -> list[str]:
     return symbols.drop_duplicates().tolist()
 
 
-def load_symbols() -> list[str]:
-    """Return the latest Nifty 500 symbols, or the last saved list if the download fails."""
+def load_symbols(use_saved_list: bool = False) -> list[str]:
+    """Return the latest Nifty 500 symbols, or the last saved list if asked or if NSE fails."""
+    if use_saved_list:
+        return load_saved_symbols()
+
     try:
         listing = pd.read_csv(NIFTY500_URL, storage_options={"User-Agent": "Mozilla/5.0"})
         symbols = clean_symbols(listing)
@@ -79,9 +82,13 @@ def load_symbols() -> list[str]:
         return symbols
     except Exception as exc:
         print(f"[WARNING] Could not use the latest list: {exc}")
+    return load_saved_symbols()
 
+
+def load_saved_symbols() -> list[str]:
+    """Return the symbols from the last saved list."""
     if not SYMBOL_LIST_FILE.exists():
-        raise SystemExit("No saved share list to fall back on. Stopping.")
+        raise SystemExit("No saved share list found. Stopping.")
 
     symbols = clean_symbols(pd.read_csv(SYMBOL_LIST_FILE))
     print(f"Using the last saved list with {len(symbols)} symbols")
@@ -269,6 +276,9 @@ def main() -> None:
     parser.add_argument(
         "--days", type=int, help="days of candles, used instead of --years (1-minute default: 90)"
     )
+    parser.add_argument(
+        "--saved-list", action="store_true", help="use the saved share list, not NSE's latest"
+    )
     parser.add_argument("--limit", type=int, help="only fetch the first N shares, for testing")
     args = parser.parse_args()
 
@@ -285,7 +295,7 @@ def main() -> None:
     output_dir = DATA_DIR / (f"{args.source}_minute" if args.minute else args.source)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    symbols = load_symbols()
+    symbols = load_symbols(use_saved_list=args.saved_list)
     if args.limit is not None:
         symbols = symbols[: args.limit]
     print(f"Fetching {interval} candles from {args.source} for {len(symbols)} shares")

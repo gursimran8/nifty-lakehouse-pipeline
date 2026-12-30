@@ -2,7 +2,8 @@
 
 The Kite upload replaces every file, so the time a file last changed shows when Kite last ran.
 On GitHub the answer is also written to the step output "needed", for the next steps.
-The share names in Databricks are saved too, because NSE sometimes blocks the list download there.
+The share names in Databricks are saved too. The backup fetches exactly those shares, so it adds
+no shares that Kite skips, and it works when NSE blocks the list download.
 
 Usage:
     python check_kite.py
@@ -29,11 +30,11 @@ def backup_is_needed(changed_at: list[datetime], now: datetime) -> bool:
 
 
 def save_share_list(file_names: list[str]) -> None:
-    """Save the shares already in Databricks as the list fetch_data.py falls back on."""
+    """Save the shares already in Databricks as the list for fetch_data.py --saved-list."""
     symbols = sorted(name.removesuffix(".parquet") for name in file_names)
     SYMBOL_LIST_FILE.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"Symbol": symbols}).to_csv(SYMBOL_LIST_FILE, index=False)
-    print(f"Saved {len(symbols)} share names from Databricks as the fallback list")
+    print(f"Saved {len(symbols)} share names from Databricks")
 
 
 def main() -> None:
