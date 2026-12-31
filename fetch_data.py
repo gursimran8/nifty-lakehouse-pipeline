@@ -4,6 +4,14 @@ Kite (Zerodha) is the main source and needs `kite auth login` once a day.
 Yahoo is the backup and needs no login. Each source has its own folder,
 so Yahoo data can never overwrite Kite data.
 
+Where it fits:
+    Pipeline 1, daily run: step 1 of 3. Next: upload_data.py
+    Pipeline 2, Yahoo backup: step 2 of 4, only if Kite data is missing. Next: upload_data.py
+    Pipeline 5, minute data, by hand: step 1 of 3, with --minute. Next: upload_data.py
+    Reads:  the Nifty 500 list from NSE, and candles from Kite or Yahoo
+    Writes: one Parquet file per share in data/kite, data/kite_minute or data/yahoo
+    The live files and backtest.py also use its functions to talk to Kite.
+
 Usage:
     python fetch_data.py --limit 5         # quick test with 5 shares from Kite
     python fetch_data.py                   # all Nifty 500 shares, last 2 years

@@ -5,6 +5,11 @@ On GitHub the answer is also written to the step output "needed", for the next s
 The share names in Databricks are saved too. The backup fetches exactly those shares, so it adds
 no shares that Kite skips, and it works when NSE blocks the list download.
 
+Where it fits:
+    Pipeline 2, Yahoo backup: step 1 of 4. Next: fetch_data.py, only if Kite data is missing
+    Reads:  the times of the Kite files in the Databricks volume
+    Writes: the answer "needed" for GitHub Actions, and the share list in data/lists
+
 Usage:
     python check_kite.py
 """

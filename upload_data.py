@@ -5,6 +5,13 @@ Files that fail stay on the laptop and are picked up by the next run.
 After a complete upload of daily candles, the Databricks job is started.
 On the laptop the login comes from the dbt profile, and on GitHub from its secrets.
 
+Where it fits:
+    Pipeline 1, daily run: step 2 of 3. Before: fetch_data.py. Next: the Databricks job
+    Pipeline 2, Yahoo backup: step 3 of 4. Before: fetch_data.py. Next: the Databricks job
+    Pipeline 5, minute data, by hand: step 2 of 3. Next: notebooks 03, 04 and 05
+    Reads:  the Parquet files in data/
+    Writes: the raw_data volume in Databricks, and starts the job (bronze, silver, dbt gold)
+
 Usage:
     python upload_data.py                          # upload data/kite, then start the job
     python upload_data.py --source kite_minute     # upload the 1-minute candles

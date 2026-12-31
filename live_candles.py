@@ -2,6 +2,11 @@
 
 Needs the laptop on and that day's `kite auth login`. It only reads prices and never places orders.
 
+Where it fits:
+    Pipeline 3, live marks: step 1 of 4. Used by live_run.py. Next: live_scan.py
+    Reads:  live prices from Kite
+    Gives:  closed 1-minute and 5-minute candles
+
 Usage:
     python live_candles.py RELIANCE INFY    # print each candle when it closes, Ctrl+C to stop
 """
@@ -49,11 +54,14 @@ def candle_start(moment: datetime, minutes: int) -> datetime:
 class CandleBuilder:
     """Turns ticks (single price updates) into candles, for many shares at once."""
 
-    def __init__(self) -> None:
-        self.started_at: datetime | None = None
+    def __init__(self, started_at: datetime | None = None) -> None:
+        # Candles that began before this moment would be incomplete, so they are skipped
+        self.started_at = started_at
         self.now: datetime | None = None
         self.open_candles: dict[tuple[int, int, datetime], Candle] = {}
+        self.newest: dict[tuple[int, int], Candle] = {}  # The last candle that opened, per share
         self.last_volume: dict[int, tuple[datetime, int]] = {}
+        self.next_close: datetime | None = None  # When the next open candle has to close
 
     def add_tick(self, tick: dict) -> list[Candle]:
         """Add one tick and return the candles that have closed by now."""
@@ -92,20 +100,31 @@ class CandleBuilder:
         token, price = tick["instrument_token"], tick["last_price"]
         candle = self.open_candles.get((token, minutes, start))
         if candle is None:
-            self.open_candles[token, minutes, start] = Candle(
-                token, minutes, start, price, price, price, price, volume
-            )
+            candle = Candle(token, minutes, start, price, price, price, price, volume)
+            self.open_candles[token, minutes, start] = candle
+            self.newest[token, minutes] = candle
+            close_at = end + CLOSE_DELAY
+            self.next_close = min(self.next_close or close_at, close_at)
             return
         candle.high = max(candle.high, price)
         candle.low = min(candle.low, price)
         candle.close = price
         candle.volume += volume
 
+    def advance(self, now: datetime) -> list[Candle]:
+        """Move the clock without a tick, so candles also close when no share is trading."""
+        self.now = max(self.now or now, now)
+        return self._take_closed()
+
     def _take_closed(self) -> list[Candle]:
         """Remove and return every candle whose time is over, oldest first."""
+        if self.next_close is None or self.now < self.next_close:
+            return []  # Quick exit, because this runs on every tick
         closed = [c for c in self.open_candles.values() if self.now >= c.end + CLOSE_DELAY]
         for candle in closed:
             del self.open_candles[candle.token, candle.minutes, candle.start]
+        ends = [c.end + CLOSE_DELAY for c in self.open_candles.values()]
+        self.next_close = min(ends, default=None)
         return sorted(closed, key=lambda c: (c.end, c.minutes, c.token))
 
 
@@ -155,7 +174,7 @@ def main() -> None:
             raise SystemExit(f"Not found in Kite's share list: {', '.join(missing)}")
 
         print(f"Streaming {', '.join(names.values())}. Press Ctrl+C to stop.")
-        builder = CandleBuilder()
+        builder = CandleBuilder(started_at=datetime.now(IST))
         for tick in stream_ticks(list(names)):
             for c in builder.add_tick(tick):
                 print(
