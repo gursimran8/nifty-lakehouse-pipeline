@@ -1,0 +1,16 @@
+# Levers of the prediction model. Change one at a time, then run: python predict.py
+
+# Speed of learning. Lower learns more slowly and carefully, and usually needs more trees
+learning_rate: 0.05
+
+# How many small decision trees the model builds, one after the other
+trees: 100
+
+# How many questions one tree may ask in a row. Deeper trees learn finer patterns, also false ones
+depth: 3
+
+# A rule must be true for at least this many days before the model believes it
+min_days: 200
+
+# First year to learn from
+learn_from: 2017
