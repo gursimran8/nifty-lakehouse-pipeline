@@ -5,6 +5,12 @@ Kite's stored candles.
 
 Needs that day's `kite auth login`. It only reads prices and never places orders.
 
+Where it fits:
+    Pipeline 3, live marks: step 4 of 4, the page you look at. Start it in a second window
+    Reads:  data/live (today's live candles and marks), and older candles from Kite
+    Uses:   indicators.py for the lines, and live_scan.py for the marks of earlier candles
+    Shows:  candles, marks, indicators and sliders in the browser. It saves nothing
+
 Usage:
     streamlit run live_chart.py
 """

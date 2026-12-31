@@ -1,6 +1,13 @@
 """Indicators for the chart page, with the usual default settings of trading charts.
 
-They are only drawn on the chart. The dummy scan rules do not use them.
+The chart draws them, and backtest.py tries them as entry filters. The dummy scan rules do not
+use them.
+
+Where it fits:
+    Pipeline 3, live marks: a helper of live_chart.py and backtest.py. It is never started by itself
+    Reads:  a table of candles
+    Gives:  the same table with SMA, Bollinger Bands, RSI and MACD added
+    The daily tables in Databricks do not use it. Their indicators are made in 02_silver.
 """
 
 import pandas as pd

@@ -2,6 +2,11 @@
 
 Needs the laptop on and that day's `kite auth login`. It only reads prices and never places orders.
 
+Where it fits:
+    Pipeline 3, live marks: step 1 of 4. Used by live_run.py. Next: live_scan.py
+    Reads:  live prices from Kite
+    Gives:  closed 1-minute and 5-minute candles
+
 Usage:
     python live_candles.py RELIANCE INFY    # print each candle when it closes, Ctrl+C to stop
 """

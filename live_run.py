@@ -3,6 +3,13 @@
 Start it before 9:15 on a trading day, after `kite auth login`, and leave the window open.
 `live_chart.py` shows the result. It only reads prices and never places orders.
 
+Where it fits:
+    Pipeline 3, live marks: this is the program to start first. It uses the other live files:
+    live_candles.py (prices to candles) -> live_scan.py (rules to marks) -> live_store.py (save)
+    Reads:  live prices from Kite, and the last days of candles for the averages
+    Writes: today's candles and marks in data/live
+    Next:   live_chart.py shows them
+
 Usage:
     python live_run.py                          # all Nifty 500 shares
     python live_run.py --symbols RELIANCE INFY  # only some shares, for a quick test

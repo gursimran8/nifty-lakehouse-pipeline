@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1590 792" width="1590" height="792" font-family="Segoe UI, Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<title>Nifty Lakehouse: files and pipelines</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#6b6a65"/></marker></defs>
+<rect width="1590" height="792" fill="#ffffff"/>
+<text x="30" y="44" font-size="26" font-weight="700" fill="#0b0b0b">Nifty Lakehouse: files and pipelines</text>
+<text x="30" y="70" font-size="14" fill="#52514e">Updated 31 Dec 2026. Read each row from left to right.</text>
+<rect x="960" y="32" width="20" height="16" rx="4" fill="#f3f3f1" stroke="#6b6a65" stroke-width="1.5"/><text x="988" y="45" font-size="14" fill="#0b0b0b">Data source</text>
+<rect x="1110" y="32" width="20" height="16" rx="4" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/><text x="1138" y="45" font-size="14" fill="#0b0b0b">Laptop</text>
+<rect x="1260" y="32" width="20" height="16" rx="4" fill="#f0eefb" stroke="#4a3aa7" stroke-width="1.5"/><text x="1288" y="45" font-size="14" fill="#0b0b0b">GitHub</text>
+<rect x="1410" y="32" width="20" height="16" rx="4" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/><text x="1438" y="45" font-size="14" fill="#0b0b0b">Databricks</text>
+<line x1="30" x2="1560" y1="104" y2="104" stroke="#e1e0d9"/>
+<text x="30" y="158" font-size="18" font-weight="700" fill="#0b0b0b">1. Daily run</text><text x="30" y="180" font-size="13" fill="#52514e">Starts by itself</text><text x="30" y="198" font-size="13" fill="#52514e">4:30 PM, Monday to Friday</text>
+<rect x="262" y="136" width="158" height="72" rx="8" fill="#f3f3f1" stroke="#6b6a65" stroke-width="1.5"/>
+<text x="341.0" y="167" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">Kite</text>
+<text x="341.0" y="187" font-size="12.5" text-anchor="middle" fill="#3b3a37">daily candles</text>
+<line x1="422" x2="449" y1="172.0" y2="172.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="452" y="136" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="531.0" y="160" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">run_daily.ps1</text>
+<text x="531.0" y="179" font-size="12.5" text-anchor="middle" fill="#3b3a37">checks the login,</text>
+<text x="531.0" y="196" font-size="12.5" text-anchor="middle" fill="#3b3a37">starts the next two</text>
+<line x1="612" x2="639" y1="172.0" y2="172.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="642" y="136" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="721.0" y="167" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">fetch_data.py</text>
+<text x="721.0" y="187" font-size="12.5" text-anchor="middle" fill="#3b3a37">downloads candles</text>
+<line x1="802" x2="829" y1="172.0" y2="172.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="832" y="136" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="911.0" y="160" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">upload_data.py</text>
+<text x="911.0" y="179" font-size="12.5" text-anchor="middle" fill="#3b3a37">sends files,</text>
+<text x="911.0" y="196" font-size="12.5" text-anchor="middle" fill="#3b3a37">starts the job</text>
+<line x1="992" x2="1019" y1="172.0" y2="172.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="1022" y="136" width="158" height="72" rx="8" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="1101.0" y="167" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">01_bronze</text>
+<text x="1101.0" y="187" font-size="12.5" text-anchor="middle" fill="#3b3a37">raw data</text>
+<line x1="1182" x2="1209" y1="172.0" y2="172.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="1212" y="136" width="158" height="72" rx="8" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="1291.0" y="160" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">02_silver</text>
+<text x="1291.0" y="179" font-size="12.5" text-anchor="middle" fill="#3b3a37">clean data and</text>
+<text x="1291.0" y="196" font-size="12.5" text-anchor="middle" fill="#3b3a37">indicators</text>
+<line x1="1372" x2="1399" y1="172.0" y2="172.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="1402" y="136" width="158" height="72" rx="8" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="1481.0" y="167" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">dbt gold</text>
+<text x="1481.0" y="187" font-size="12.5" text-anchor="middle" fill="#3b3a37">scan tables</text>
+<line x1="30" x2="1560" y1="236" y2="236" stroke="#e1e0d9"/>
+<text x="30" y="290" font-size="18" font-weight="700" fill="#0b0b0b">2. Yahoo backup</text><text x="30" y="312" font-size="13" fill="#52514e">Starts by itself</text><text x="30" y="330" font-size="13" fill="#52514e">7:47 PM, Monday to Friday</text>
+<rect x="262" y="268" width="158" height="72" rx="8" fill="#f0eefb" stroke="#4a3aa7" stroke-width="1.5"/>
+<text x="341.0" y="292" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">check_kite.py</text>
+<text x="341.0" y="311" font-size="12.5" text-anchor="middle" fill="#3b3a37">Kite data missing?</text>
+<text x="341.0" y="328" font-size="12.5" text-anchor="middle" fill="#3b3a37">If not, stop here</text>
+<line x1="422" x2="449" y1="304.0" y2="304.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="452" y="268" width="158" height="72" rx="8" fill="#f3f3f1" stroke="#6b6a65" stroke-width="1.5"/>
+<text x="531.0" y="299" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">Yahoo</text>
+<text x="531.0" y="319" font-size="12.5" text-anchor="middle" fill="#3b3a37">daily candles</text>
+<line x1="612" x2="639" y1="304.0" y2="304.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="642" y="268" width="158" height="72" rx="8" fill="#f0eefb" stroke="#4a3aa7" stroke-width="1.5"/>
+<text x="721.0" y="299" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">fetch_data.py</text>
+<text x="721.0" y="319" font-size="12.5" text-anchor="middle" fill="#3b3a37">downloads candles</text>
+<line x1="802" x2="829" y1="304.0" y2="304.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="832" y="268" width="158" height="72" rx="8" fill="#f0eefb" stroke="#4a3aa7" stroke-width="1.5"/>
+<text x="911.0" y="292" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">upload_data.py</text>
+<text x="911.0" y="311" font-size="12.5" text-anchor="middle" fill="#3b3a37">sends files,</text>
+<text x="911.0" y="328" font-size="12.5" text-anchor="middle" fill="#3b3a37">starts the job</text>
+<line x1="992" x2="1019" y1="304.0" y2="304.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="1022" y="268" width="158" height="72" rx="8" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="1101.0" y="299" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">01_bronze</text>
+<text x="1101.0" y="319" font-size="12.5" text-anchor="middle" fill="#3b3a37">raw data</text>
+<line x1="1182" x2="1209" y1="304.0" y2="304.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="1212" y="268" width="158" height="72" rx="8" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="1291.0" y="292" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">02_silver</text>
+<text x="1291.0" y="311" font-size="12.5" text-anchor="middle" fill="#3b3a37">clean data and</text>
+<text x="1291.0" y="328" font-size="12.5" text-anchor="middle" fill="#3b3a37">indicators</text>
+<line x1="1372" x2="1399" y1="304.0" y2="304.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="1402" y="268" width="158" height="72" rx="8" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="1481.0" y="299" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">dbt gold</text>
+<text x="1481.0" y="319" font-size="12.5" text-anchor="middle" fill="#3b3a37">scan tables</text>
+<line x1="30" x2="1560" y1="368" y2="368" stroke="#e1e0d9"/>
+<text x="30" y="422" font-size="18" font-weight="700" fill="#0b0b0b">3. Live marks</text><text x="30" y="444" font-size="13" fill="#52514e">You start it</text><text x="30" y="462" font-size="13" fill="#52514e">before 9:15 AM</text>
+<rect x="442" y="378" width="558" height="104" rx="10" fill="none" stroke="#2a78d6" stroke-width="1.5" stroke-dasharray="5 4"/><text x="454" y="394" font-size="12.5" font-weight="600" fill="#1c5cab">live_run.py runs these three</text>
+<rect x="262" y="400" width="158" height="72" rx="8" fill="#f3f3f1" stroke="#6b6a65" stroke-width="1.5"/>
+<text x="341.0" y="431" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">Kite stream</text>
+<text x="341.0" y="451" font-size="12.5" text-anchor="middle" fill="#3b3a37">live prices</text>
+<line x1="422" x2="449" y1="436.0" y2="436.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="452" y="400" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="531.0" y="431" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">live_candles.py</text>
+<text x="531.0" y="451" font-size="12.5" text-anchor="middle" fill="#3b3a37">prices to candles</text>
+<line x1="612" x2="639" y1="436.0" y2="436.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="642" y="400" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="721.0" y="431" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">live_scan.py</text>
+<text x="721.0" y="451" font-size="12.5" text-anchor="middle" fill="#3b3a37">rules to marks</text>
+<line x1="802" x2="829" y1="436.0" y2="436.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="832" y="400" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="911.0" y="424" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">live_store.py</text>
+<text x="911.0" y="443" font-size="12.5" text-anchor="middle" fill="#3b3a37">saves the day</text>
+<text x="911.0" y="460" font-size="12.5" text-anchor="middle" fill="#3b3a37">in a small file</text>
+<line x1="992" x2="1019" y1="436.0" y2="436.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="1022" y="400" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="1101.0" y="424" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">live_chart.py</text>
+<text x="1101.0" y="443" font-size="12.5" text-anchor="middle" fill="#3b3a37">the page you see</text>
+<text x="1101.0" y="460" font-size="12.5" text-anchor="middle" fill="#3b3a37">You start this too</text>
+<line x1="30" x2="1560" y1="500" y2="500" stroke="#e1e0d9"/>
+<text x="30" y="554" font-size="18" font-weight="700" fill="#0b0b0b">4. Backtest</text><text x="30" y="576" font-size="13" fill="#52514e">You start it</text><text x="30" y="594" font-size="13" fill="#52514e">after 3:30 PM</text>
+<rect x="262" y="532" width="158" height="72" rx="8" fill="#f3f3f1" stroke="#6b6a65" stroke-width="1.5"/>
+<text x="341.0" y="563" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">Kite</text>
+<text x="341.0" y="583" font-size="12.5" text-anchor="middle" fill="#3b3a37">past candles</text>
+<line x1="422" x2="449" y1="568.0" y2="568.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="452" y="532" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="531.0" y="556" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">backtest.py</text>
+<text x="531.0" y="575" font-size="12.5" text-anchor="middle" fill="#3b3a37">tests the rules of</text>
+<text x="531.0" y="592" font-size="12.5" text-anchor="middle" fill="#3b3a37">live_scan.py</text>
+<line x1="612" x2="639" y1="568.0" y2="568.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="642" y="532" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="721.0" y="556" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">Results</text>
+<text x="721.0" y="575" font-size="12.5" text-anchor="middle" fill="#3b3a37">printed in the</text>
+<text x="721.0" y="592" font-size="12.5" text-anchor="middle" fill="#3b3a37">window, not saved</text>
+<line x1="30" x2="1560" y1="632" y2="632" stroke="#e1e0d9"/>
+<text x="30" y="686" font-size="18" font-weight="700" fill="#0b0b0b">5. Minute data</text><text x="30" y="708" font-size="13" fill="#52514e">You start it</text><text x="30" y="726" font-size="13" fill="#52514e">not automatic yet</text>
+<rect x="262" y="664" width="158" height="72" rx="8" fill="#f3f3f1" stroke="#6b6a65" stroke-width="1.5"/>
+<text x="341.0" y="695" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">Kite</text>
+<text x="341.0" y="715" font-size="12.5" text-anchor="middle" fill="#3b3a37">1-minute candles</text>
+<line x1="422" x2="449" y1="700.0" y2="700.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="452" y="664" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="531.0" y="695" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">fetch_data.py</text>
+<text x="531.0" y="715" font-size="12.5" text-anchor="middle" fill="#3b3a37">with --minute</text>
+<line x1="612" x2="639" y1="700.0" y2="700.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="642" y="664" width="158" height="72" rx="8" fill="#e8f1fc" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="721.0" y="688" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">upload_data.py</text>
+<text x="721.0" y="707" font-size="12.5" text-anchor="middle" fill="#3b3a37">with --source</text>
+<text x="721.0" y="724" font-size="12.5" text-anchor="middle" fill="#3b3a37">kite_minute</text>
+<line x1="802" x2="829" y1="700.0" y2="700.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="832" y="664" width="158" height="72" rx="8" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="911.0" y="695" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">03_minute_bronze</text>
+<text x="911.0" y="715" font-size="12.5" text-anchor="middle" fill="#3b3a37">raw data</text>
+<line x1="992" x2="1019" y1="700.0" y2="700.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="1022" y="664" width="158" height="72" rx="8" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="1101.0" y="695" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">04_minute_silver</text>
+<text x="1101.0" y="715" font-size="12.5" text-anchor="middle" fill="#3b3a37">clean data</text>
+<line x1="1182" x2="1209" y1="700.0" y2="700.0" stroke="#6b6a65" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="1212" y="664" width="158" height="72" rx="8" fill="#fdeee6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="1291.0" y="695" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0b0b0b">05_five_minute</text>
+<text x="1291.0" y="715" font-size="12.5" text-anchor="middle" fill="#3b3a37">5-minute candles</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpiZTMyNzA4Ny03ZjUwLTQxMDItODE5NS1mNzZlOTUzNDk5MGIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHaylsJrMn7D7KUoPbqh3pYAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoxMzhkMTY5Ny03ZjFkLTRjNGYtYWRiNS01ZDMyMjBlMjc4ZjZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo6vQZ4wfU3Deu88CUI47+MQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggb5JvCruUO2QhgJTRjauR5l2ODhuWI6cxi7Q/J39CnqmkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaD27I8hEt1yjWUv/ghtJoNgAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIEd2nE+9++IDV1uJgHMDzmHh3iHo8d9k7UMGGB2sTloaZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTzdZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmJlMzI3MDg3LTdmNTAtNDEwMi04MTk1LWY3NmU5NTM0OTkwYi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjRiNWExYjllLTgxZjYtNGZlNS04MzZmLWRkOTQ2NGM5MjQ4Y3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBvkm8Ku5Q7ZCGAlNGNq5HmXY4OG5YjpzGLtD8nf0KeqaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg1UfXW456j29as915X0zTJMyYRbztwe9+V6FOSXBXh6KiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggc/JYtwHeozHXCEOwwRIZkN/FsWssM5NJvNUb9y+LwwR0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQBtXncUvdoSNlyJ8YMGryJTjf+iHtlbkC8SYFkR7P4/GcNjH9BQiRjnCz1+ZVZJOIFxoh9uEk1f4SzCnM5YLnHw=</c2pa:manifest></metadata></svg>

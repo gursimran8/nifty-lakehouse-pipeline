@@ -2,6 +2,10 @@
 
 `live_run.py` writes and `live_chart.py` reads. They are separate programs, so they need a shared
 place. There is one SQLite file per day in data/live. Old files are deleted when a new run starts.
+
+Where it fits:
+    Pipeline 3, live marks: step 3 of 4. Before: live_scan.py. Next: live_chart.py
+    Reads and writes: one SQLite file per day in data/live
 """
 
 import sqlite3

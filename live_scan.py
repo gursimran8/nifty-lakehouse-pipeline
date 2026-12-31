@@ -3,6 +3,12 @@
 The rules check only closed candles, so a mark never disappears later. The mark goes on the next
 candle, because its open is the first price where an entry was really possible.
 
+Where it fits:
+    Pipeline 3, live marks: step 2 of 4. Used by live_run.py. Next: live_store.py
+    Reads:  closed candles, and the rule values in scan_settings.yml
+    Gives:  entry marks (Scan A, Scan B) and exit marks
+    live_chart.py and backtest.py use the same rules.
+
 Usage:
     python live_scan.py RELIANCE            # marks of the latest trading day, from Kite's candles
     python live_scan.py RELIANCE --days 10  # use more days of candles
